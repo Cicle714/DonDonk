@@ -15,6 +15,7 @@ public class Player : MonoBehaviour
     private bool walk; //歩いているか
     private bool Dash; //走っているか
     private bool Jump; //ジャンプしたか
+    [SerializeField]
     private bool isGround; //地面にいるか
     [SerializeField]
     private float WalkSpeed; //移動の速さ
@@ -62,98 +63,101 @@ public class Player : MonoBehaviour
     // Update is called once per frame
     void Update()
     {
-
-        walk = false; //移動操作の有無
-        Dash = false; //ダッシュの有無
-
-        //攻撃に当たった後の処理
-        if (Hit)
+        if (isGround)
         {
-            if (knockbackCount > 0)
+            walk = false; //移動操作の有無
+            Dash = false; //ダッシュの有無
+
+            //攻撃に当たった後の処理
+            if (Hit)
             {
-                knockbackCount -= Time.deltaTime; //ノックバックのカウント
-                return;
-            }
-            if (knockback)
-            {
-                knockback = false; //ノックバック終わり
-                anim.Play("Idle"); //アニメーションをアイドル
-            }
-            if (InvisibleInterbalCount < 0)
-            {
-                InvisibleInterbalCount = InvisibleInterbal; //点滅のカウントのリセット
-                //点滅処理
-                if (sr.color.a != 0)
-                    sr.color = new Color(sr.color.r, sr.color.g, sr.color.b, 0);
+                if (knockbackCount > 0)
+                {
+                    knockbackCount -= Time.deltaTime; //ノックバックのカウント
+                    return;
+                }
+                if (knockback)
+                {
+                    knockback = false; //ノックバック終わり
+                    anim.Play("Idle"); //アニメーションをアイドル
+                }
+                if (InvisibleInterbalCount < 0)
+                {
+                    InvisibleInterbalCount = InvisibleInterbal; //点滅のカウントのリセット
+                                                                //点滅処理
+                    if (sr.color.a != 0)
+                        sr.color = new Color(sr.color.r, sr.color.g, sr.color.b, 0);
+                    else
+                        sr.color = new Color(sr.color.r, sr.color.g, sr.color.b, 1);
+                }
                 else
+                    InvisibleInterbalCount -= Time.deltaTime; //点滅のカウント
+
+                InvisibleCount -= Time.deltaTime; //点滅時間のカウント
+
+                if (InvisibleCount < 0)
+                {
+                    //点滅終わり
+                    Hit = false;
                     sr.color = new Color(sr.color.r, sr.color.g, sr.color.b, 1);
+                }
             }
-            else
-                InvisibleInterbalCount -= Time.deltaTime; //点滅のカウント
 
-            InvisibleCount -= Time.deltaTime; //点滅時間のカウント
+            float MoveSpeed = WalkSpeed; //動くスピードを代入
 
-            if (InvisibleCount < 0)
+
+            if (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift))
             {
-                //点滅終わり
-                Hit = false;
-                sr.color = new Color(sr.color.r, sr.color.g, sr.color.b, 1);
+                Dash = true;
+                MoveSpeed += DashSpeed; //ダッシュで速度加算
+            }
+
+            //移動処理
+            if ((Input.GetKey(KeyCode.D) || Input.GetKey(KeyCode.RightArrow)) && !(Input.GetKey(KeyCode.A) || Input.GetKey(KeyCode.LeftArrow)))
+            {
+                sr.flipX = false;
+                walk = true;
+                rb.linearVelocityX = MoveSpeed;
+            }
+            if ((Input.GetKey(KeyCode.A) || Input.GetKey(KeyCode.LeftArrow)) && !(Input.GetKey(KeyCode.D) || Input.GetKey(KeyCode.RightArrow)))
+            {
+                sr.flipX = true;
+                walk = true;
+                rb.linearVelocityX = -MoveSpeed;
+            }
+
+            //ジャンプの処理
+            if (Input.GetKeyDown(KeyCode.Space) && isGround)
+            {
+                Jump = true;
+                transform.position += Vector3.up * 0.1f;
+                rb.linearVelocityY = JumpPow;
+                isGround = false;
+                anim.Play("Jump");
+            }
+
+            //ジャンプ後、落ちている時の処理
+            
+            //向きによる当たり判定の反転
+            if (sr.flipX)
+                col.offset = new Vector3(offsetX * -1, col.offset.y);
+            else
+                col.offset = new Vector3(offsetX * -1, col.offset.y);
+
+            //移動してなかったら滑らず止まる
+            if (!walk)
+            {
+                rb.linearVelocityX = 0;
             }
         }
-
-        float MoveSpeed = WalkSpeed;　//動くスピードを代入
-
-        if (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift))
-        {
-            Dash = true;
-            MoveSpeed += DashSpeed; //ダッシュで速度加算
-        }
-
-        //移動処理
-        if ((Input.GetKey(KeyCode.D)|| Input.GetKey(KeyCode.RightArrow))&& !(Input.GetKey(KeyCode.A) ||Input.GetKey(KeyCode.LeftArrow)))
-        {
-            sr.flipX = false;
-            walk = true;
-            rb.linearVelocityX = MoveSpeed;
-        }
-        if ((Input.GetKey(KeyCode.A) || Input.GetKey(KeyCode.LeftArrow)) && !(Input.GetKey(KeyCode.D) || Input.GetKey(KeyCode.RightArrow)))
-        {
-            sr.flipX = true;
-            walk = true;
-            rb.linearVelocityX = -MoveSpeed;
-        }
-
-        //ジャンプの処理
-        if (Input.GetKeyDown(KeyCode.Space) && isGround)
-        {
-            Jump = true;
-            transform.position += Vector3.up * 0.1f;
-            rb.linearVelocityY = JumpPow;
-            isGround = false;
-            anim.Play("Jump");
-        }
-
-        //ジャンプ後、落ちている時の処理
         if (Jump && rb.linearVelocityY < 0)
         {
             fall = true;
         }
         //アニメーションの処理
         anim.SetBool("Walk", walk);
-        anim.SetBool("Dash", Dash);
         anim.SetBool("Down", fall);
 
-        //向きによる当たり判定の反転
-        if (sr.flipX)
-            col.offset = new Vector3(offsetX * -1, col.offset.y);
-        else
-            col.offset = new Vector3(offsetX * -1, col.offset.y);
-
-        //移動してなかったら滑らず止まる
-        if (!walk)
-        {
-            rb.linearVelocityX = 0;
-        }
     }
 
     private void OnTriggerEnter2D(Collider2D collision)
@@ -167,13 +171,13 @@ public class Player : MonoBehaviour
                 //敵の攻撃に当たったら
                 anim.Play("Hit");
                 Damage();
-                
+
             }
         }
     }
     private void OnTriggerStay2D(Collider2D collision)
     {
-        
+
 
     }
 

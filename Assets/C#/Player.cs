@@ -13,34 +13,17 @@ public class Player : MonoBehaviour
     }
 
     private bool walk; //歩いているか
-    private bool Dash; //走っているか
     private bool Jump; //ジャンプしたか
     [SerializeField]
     private bool isGround; //地面にいるか
     [SerializeField]
     private float WalkSpeed; //移動の速さ
     [SerializeField]
-    private float DashSpeed;
-    [SerializeField]
     private float JumpPow; //ジャンプ力
     private bool fall;
 
     private bool Hit; //攻撃に当たったか
-    private bool knockback;
-    private float knockbackCount; //ノックバックのカウント
-    [SerializeField]
-    private float knockbackTime; //ノックバックの時間
-    [SerializeField]
-    private float InvisibleTime; //点滅時間
-    private float InvisibleCount; //点滅時間のカウント
-    [SerializeField]
-    private float InvisibleInterbal; //点滅の間隔
-    private float InvisibleInterbalCount; //点滅のカウント
 
-    [SerializeField]
-    private GameObject DeathObj; //死んだときのリボン
-    [SerializeField]
-    private GameObject DeathEffe; //死んだときのキラキラ
 
     private Camera camera; //カメラ取得
     private SpriteRenderer sr; //プレイヤーの画像
@@ -48,6 +31,14 @@ public class Player : MonoBehaviour
     private Rigidbody2D rb;
     private BoxCollider2D col;
     private float offsetX;
+    private float offsetY;
+
+    private bool isLadder;
+
+    private bool gameClear;
+
+    RigidbodyConstraints2D originalConstraints;
+
     void Start()
     {
         camera = FindObjectOfType<Camera>();
@@ -58,59 +49,39 @@ public class Player : MonoBehaviour
 
         Hp = MaxHp; //Hpを最大値に
         offsetX = col.offset.x;　//当たり判定取得
+        offsetY = col.offset.y;
+
+        originalConstraints = rb.constraints;
     }
 
     // Update is called once per frame
     void Update()
     {
+
+        if(Hp <= 0 || gameClear)
+        {
+            return;
+        }
+
+        if (isLadder)
+        {
+            rb.constraints = RigidbodyConstraints2D.FreezeAll;
+            col.isTrigger = true;
+        }
+        else
+        {
+
+            rb.constraints = originalConstraints;
+            col.isTrigger = false;
+        }
         if (isGround)
         {
+            col.offset = new Vector2(offsetX, offsetY);
             walk = false; //移動操作の有無
-            Dash = false; //ダッシュの有無
 
-            //攻撃に当たった後の処理
-            if (Hit)
-            {
-                if (knockbackCount > 0)
-                {
-                    knockbackCount -= Time.deltaTime; //ノックバックのカウント
-                    return;
-                }
-                if (knockback)
-                {
-                    knockback = false; //ノックバック終わり
-                    anim.Play("Idle"); //アニメーションをアイドル
-                }
-                if (InvisibleInterbalCount < 0)
-                {
-                    InvisibleInterbalCount = InvisibleInterbal; //点滅のカウントのリセット
-                                                                //点滅処理
-                    if (sr.color.a != 0)
-                        sr.color = new Color(sr.color.r, sr.color.g, sr.color.b, 0);
-                    else
-                        sr.color = new Color(sr.color.r, sr.color.g, sr.color.b, 1);
-                }
-                else
-                    InvisibleInterbalCount -= Time.deltaTime; //点滅のカウント
-
-                InvisibleCount -= Time.deltaTime; //点滅時間のカウント
-
-                if (InvisibleCount < 0)
-                {
-                    //点滅終わり
-                    Hit = false;
-                    sr.color = new Color(sr.color.r, sr.color.g, sr.color.b, 1);
-                }
-            }
 
             float MoveSpeed = WalkSpeed; //動くスピードを代入
 
-
-            if (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift))
-            {
-                Dash = true;
-                MoveSpeed += DashSpeed; //ダッシュで速度加算
-            }
 
             //移動処理
             if ((Input.GetKey(KeyCode.D) || Input.GetKey(KeyCode.RightArrow)) && !(Input.GetKey(KeyCode.A) || Input.GetKey(KeyCode.LeftArrow)))
@@ -127,7 +98,7 @@ public class Player : MonoBehaviour
             }
 
             //ジャンプの処理
-            if (Input.GetKeyDown(KeyCode.Space) && isGround)
+            if (Input.GetKeyDown(KeyCode.Space) && isGround && !isLadder)
             {
                 Jump = true;
                 transform.position += Vector3.up * 0.1f;
@@ -137,7 +108,7 @@ public class Player : MonoBehaviour
             }
 
             //ジャンプ後、落ちている時の処理
-            
+
             //向きによる当たり判定の反転
             if (sr.flipX)
                 col.offset = new Vector3(offsetX * -1, col.offset.y);
@@ -149,6 +120,11 @@ public class Player : MonoBehaviour
             {
                 rb.linearVelocityX = 0;
             }
+
+        }
+        else
+        {
+            col.offset = new Vector2(offsetX, 0);
         }
         if (Jump && rb.linearVelocityY < 0)
         {
@@ -160,9 +136,8 @@ public class Player : MonoBehaviour
 
     }
 
-    private void OnTriggerEnter2D(Collider2D collision)
+    private void OnCollisionEnter2D(Collision2D collision)
     {
-        //敵の弾に当たった時の処理
         if (collision.gameObject.GetComponent<Bullet>())
         {
             Bullet bullet = collision.gameObject.GetComponent<Bullet>();
@@ -174,11 +149,57 @@ public class Player : MonoBehaviour
 
             }
         }
+     
+    }
+    private void OnTriggerEnter2D(Collider2D collision)
+    {
+        //敵の弾に当たった時の処理
+        if (collision.gameObject.GetComponent<Bullet>())
+        {
+            Bullet bullet = collision.gameObject.GetComponent<Bullet>();
+            if (!Hit)
+            {
+                //敵の攻撃に当たったら
+                anim.Play("Hit");
+                Damage();
+            }
+        }
+        if(collision.gameObject.layer == LayerMask.NameToLayer("Clear"))
+        {
+            gameClear = true;
+            StartCoroutine(FindObjectOfType<UI>().Clear());
+        }
     }
     private void OnTriggerStay2D(Collider2D collision)
     {
+        if (collision.gameObject.layer == LayerMask.NameToLayer("Ladder"))
+        {
+            if (Input.GetKey(KeyCode.W) && (isGround || isLadder))
+            {
+                isLadder = true;
+                transform.position += Vector3.up * Time.deltaTime;
+            }
+            if (Input.GetKey(KeyCode.S) && (isGround || isLadder))
+            {
+                isLadder = true;
+                transform.position += Vector3.down * Time.deltaTime;
+            }
+        }
+        if (isLadder)
+        {
+            if (Input.GetKey(KeyCode.A) || Input.GetKey(KeyCode.D))
+            {
+                isLadder = false;
+            }
 
-
+        }
+    }
+    private void OnTriggerExit2D(Collider2D collision)
+    {
+        if(collision.gameObject.layer == LayerMask.NameToLayer("Ladder") || collision.gameObject.layer == LayerMask.NameToLayer("Clear"))
+        {
+            isLadder = false;
+        }
     }
 
     /// <summary>
@@ -192,9 +213,6 @@ public class Player : MonoBehaviour
             StartCoroutine(Death());
         anim.Play("Hit");
         Hit = true;
-        knockback = true;
-        knockbackCount = knockbackTime;
-        InvisibleCount = InvisibleTime;
     }
 
     /// <summary>
@@ -212,6 +230,7 @@ public class Player : MonoBehaviour
     /// 死んだときの処理
     /// </summary>
     /// <returns></returns>
+    
     IEnumerator Death()
     {
         Time.timeScale = 0;
@@ -219,7 +238,7 @@ public class Player : MonoBehaviour
         Vector3 Target = new Vector3(transform.position.x, transform.position.y, camera.transform.position.z);//移動場所のターゲット
         float currentTime = 0; //移動するときのカウント
         float step = 1; //step秒後に移動完了
-        float cameraZoom = 3.5f; //カメラのZoom距離
+        float cameraZoom = 7f; //カメラのZoom距離
         float inertia = 0; //移動の慣性
         float cameraSize = camera.orthographicSize; //カメラの最初のサイズ
         //移動と拡大処理
@@ -242,12 +261,14 @@ public class Player : MonoBehaviour
             DelayCount += Time.unscaledDeltaTime;
             yield return null;
         }
+        rb.linearVelocity = Vector2.zero;
         Time.timeScale = 1f;
-        Instantiate(DeathObj, transform.position, Quaternion.identity); //死亡オブジェクトを出す
-        Instantiate(DeathEffe, transform.position, Quaternion.identity); //死亡エフェクトを出す
-        gameObject.SetActive(false); //プレイヤーを非表示
+        rb.constraints = originalConstraints;
+        rb.linearVelocityY = 5;
+        col.isTrigger = true;
 
-        ; yield return null;
+        yield return new WaitForSeconds(1.0f);
+        StartCoroutine(FindObjectOfType<UI>().BlackOut2());
     }
 
 

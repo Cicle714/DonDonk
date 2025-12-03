@@ -11,7 +11,7 @@ public class Enemy : MonoBehaviour
     [SerializeField]
     private GameObject BulletObj; //弾の設定
 
-    public bool Attack2;
+    public bool Attack2; //二つ目の攻撃をするか
     void Start()
     {
         
@@ -20,13 +20,15 @@ public class Enemy : MonoBehaviour
     // Update is called once per frame
     void Update()
     {
-        BulletCount -= Time.deltaTime;
+        BulletCount -= Time.deltaTime; //弾の秒数カウント
 
+        //カウントがゼロになったら攻撃
         if (BulletCount <= 0)
         {
             BulletCount = Random.Range(BulletInterval -1,BulletInterval + 1);
             GameObject clone = Instantiate(BulletObj, BulletPos[0].transform.position, Quaternion.identity);
         }
+        //攻撃t地点にプレイヤーが触れたら
         if (Attack2)
         {
             Attack2 = false;

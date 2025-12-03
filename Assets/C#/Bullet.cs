@@ -20,12 +20,12 @@ public class Bullet : MonoBehaviour
 
         if (attack2)
         {
-            rb.linearVelocity = new Vector2(12, 10);
+            rb.linearVelocity = new Vector2(12, 10);@//UŒ‚‚Ì2í—Ş–Ú
         }
         else
         {
-            rb.constraints = RigidbodyConstraints2D.FreezePositionX;
-            rb.freezeRotation = true;
+            rb.constraints = RigidbodyConstraints2D.FreezePositionX; //‰¡‚ÌˆÚ“®‚É•¨—‚ğg‚í‚È‚¢
+            rb.freezeRotation = true; //‰ñ“]‚µ‚È‚¢
         }
     }
 

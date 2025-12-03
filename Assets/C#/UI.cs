@@ -68,7 +68,7 @@ public class UI : MonoBehaviour
     /// <returns></returns>
     public IEnumerator Clear()
     {
-        yield return new WaitForSeconds(1.0f);
+        yield return new WaitForSeconds(1.0f); 
         while (WhiteImage.color.a < 1.0f)
         {
             WhiteImage.color += new Color(0, 0, 0, 1 * Time.deltaTime / 2);

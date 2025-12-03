@@ -644,10 +644,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0cd44c1031e13a943bb63640046fad76, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  m_UiScaleMode: 0
+  m_UiScaleMode: 1
   m_ReferencePixelsPerUnit: 100
   m_ScaleFactor: 1
-  m_ReferenceResolution: {x: 800, y: 600}
+  m_ReferenceResolution: {x: 1920, y: 1080}
   m_ScreenMatchMode: 0
   m_MatchWidthOrHeight: 0
   m_PhysicalUnit: 3
@@ -2833,13 +2833,7 @@ MonoBehaviour:
   MaxHp: 1
   isGround: 1
   WalkSpeed: 3
-  DashSpeed: 5
   JumpPow: 5
-  knockbackTime: 0.5
-  InvisibleTime: 2
-  InvisibleInterbal: 0.1
-  DeathObj: {fileID: 0}
-  DeathEffe: {fileID: 0}
 --- !u!1001 &1052353042
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -4576,7 +4570,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: bd8cc89c021598945b1e46647151c816, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  Hearts: []
   BlackImage: {fileID: 794279458}
   WhiteImage: {fileID: 627928491}
 --- !u!4 &2004664908

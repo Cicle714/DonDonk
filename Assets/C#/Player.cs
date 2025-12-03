@@ -4,10 +4,10 @@ using UnityEngine;
 public class Player : MonoBehaviour
 {
     [SerializeField]
-    private int Hp;
+    private int Hp; //被弾していい数
     [SerializeField]
-    private int MaxHp;
-    public int GetHp
+    private int MaxHp; //被弾していい最大数
+    public int GetHp //Hpの参照用
     {
         get { return Hp; }
     }
@@ -27,17 +27,17 @@ public class Player : MonoBehaviour
 
     private Camera camera; //カメラ取得
     private SpriteRenderer sr; //プレイヤーの画像
-    private Animator anim;
+    private Animator anim;　//アニメーション
     private Rigidbody2D rb;
     private BoxCollider2D col;
-    private float offsetX;
-    private float offsetY;
+    private float offsetX; //コライダーの位置X
+    private float offsetY; //コライダーの位置Y
 
-    private bool isLadder;
+    private bool isLadder; //はしごに触れたか
 
-    private bool gameClear;
+    private bool gameClear; //ゲームクリアしたか
 
-    RigidbodyConstraints2D originalConstraints;
+    RigidbodyConstraints2D originalConstraints; //物理によるフリーズ設定
 
     void Start()
     {
@@ -49,9 +49,9 @@ public class Player : MonoBehaviour
 
         Hp = MaxHp; //Hpを最大値に
         offsetX = col.offset.x;　//当たり判定取得
-        offsetY = col.offset.y;
+        offsetY = col.offset.y; //当たり判定取得
 
-        originalConstraints = rb.constraints;
+        originalConstraints = rb.constraints; //現在のフリーズ設定を取得
     }
 
     // Update is called once per frame
@@ -65,18 +65,18 @@ public class Player : MonoBehaviour
 
         if (isLadder)
         {
-            rb.constraints = RigidbodyConstraints2D.FreezeAll;
-            col.isTrigger = true;
+            rb.constraints = RigidbodyConstraints2D.FreezeAll; //物理の影響を受けなくする
+            col.isTrigger = true; //トリガーをオンにする
         }
         else
         {
 
-            rb.constraints = originalConstraints;
-            col.isTrigger = false;
+            rb.constraints = originalConstraints; //物理の影響を受けるようにする
+            col.isTrigger = false; //トリガーをオフ
         }
         if (isGround)
         {
-            col.offset = new Vector2(offsetX, offsetY);
+            col.offset = new Vector2(offsetX, offsetY); //現在のOffset
             walk = false; //移動操作の有無
 
 
@@ -164,6 +164,7 @@ public class Player : MonoBehaviour
                 Damage();
             }
         }
+        //はしごの頂点に触れたら
         if(collision.gameObject.layer == LayerMask.NameToLayer("Clear"))
         {
             gameClear = true;
